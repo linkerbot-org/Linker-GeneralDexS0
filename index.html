@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Linker-GeneralDexS0 · O30</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script defer src="three.min.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+  <symbol id="play" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8z" fill="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="pauseIcon" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3.5"/></symbol>
+  <symbol id="swap" viewBox="0 0 24 24"><path d="M3 10a8.9 8.9 0 0 1 15.1-4L21 9m0-5v5h-5M21 14a8.9 8.9 0 0 1-15.1 4L3 15m0 5v-5h5"/></symbol>
+  <symbol id="focus" viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4"/><circle cx="12" cy="12" r="3.5"/></symbol>
+  <symbol id="resetIcon" viewBox="0 0 24 24"><path d="M4 10a8.2 8.2 0 1 1 1 7M4 4v6h6"/></symbol>
+  <symbol id="bolt" viewBox="0 0 24 24"><path d="M3 12h5l3-8 3 16 3-8h4"/></symbol>
+  <symbol id="pinIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></symbol>
+  <symbol id="mouse" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></symbol>
+</defs></svg>
+<header>
+  <div class="brand"><svg class="mark" viewBox="0 0 36 36" aria-hidden="true"><path d="M18 2 33 10.5 18 19 3 10.5Z" fill="#ff692e"/><path d="m3 13 14 8v13L3 26zm30 0-14 8v13l14-8z" fill="#132b31"/></svg>
+    <h1>Linker-GeneralDexS0</h1><span class="sub">O30 <i>/</i> GEOMETRY 34</span>
+  </div>
+  <div class="row network">
+    <span id="connection" role="status">正在连接</span>
+    <button id="retry" hidden>连接</button>
+  </div>
+</header>
+<main>
+  <section class="visual">
+    <div id="stage" aria-label="在物体上拖动施加外力，拖动空白处旋转视角，滚轮缩放">
+      <div class="toolbar">
+        <div class="legend"><span>当前物体</span><span>目标位姿</span></div>
+        <div class="tools">
+          <button title="恢复视角" aria-label="恢复视角" id="camera"><svg><use href="#focus"/></svg></button>
+          <button title="暂停或继续" aria-label="暂停或继续" id="pause"><svg><use href="#pauseIcon"/></svg></button>
+          <button id="reset" title="重置抓握"><svg><use href="#resetIcon"/></svg>重置</button>
+        </div>
+      </div>
+      <div id="message" role="status">加载 O30 手部模型…</div>
+      <div class="hints"><svg><use href="#mouse"/></svg><b>拖动物体，松手恢复</b><i></i>拖动背景旋转<i></i>滚轮缩放</div>
+      <span id="axisLabel">O30 &nbsp; / &nbsp; RIGHT HAND</span>
+    </div>
+    <div class="meters">
+      <div class="meter"><label>位置误差</label><strong id="pos">—</strong> mm<svg viewBox="0 0 96 36"><path id="posLine"/></svg></div>
+      <div class="meter"><label>姿态误差</label><strong id="rot">—</strong> °<svg viewBox="0 0 96 36"><path id="rotLine"/></svg></div>
+      <div class="meter hold"><label>连续持稳</label><strong id="held">—</strong> / 1.0 s<div class="track"><i></i></div></div>
+    </div>
+  </section>
+  <aside>
+    <section class="choose">
+      <div class="pickers">
+        <label>选择形状
+          <span class="field"><select id="shape" aria-label="选择形状"></select><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+        </label>
+        <label>选择尺寸 <small>mm</small>
+          <span class="field"><select id="object" aria-label="选择训练尺寸"></select><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+        </label>
+      </div>
+      <div class="row resizeLabel">
+        <span id="sizeKind">训练尺寸</span>
+        <output id="dimensions" for="size">54 mm</output>
+        <button id="original" title="恢复训练尺寸" aria-label="恢复训练尺寸"><svg><use href="#resetIcon"/></svg><span id="percent">100%</span></button>
+      </div>
+      <div class="resize">
+        <span>90%</span><input type="range" min="90" max="110" value="100" step="1" id="size" aria-label="等比调整物体尺寸">
+        <span id="maxSize">110%</span>
+      </div>
+      <div class="rates" id="rates"><span>混合目标 <b id="mixed">—</b></span><span>满幅目标 <b id="full">—</b></span></div>
+      <div class="rates" id="unmeasured" hidden><span>此尺寸未单独评测</span><span id="mass"></span></div>
+    </section>
+    <section class="target">
+      <div class="row"><h2>目标位姿</h2><span id="goalName" aria-live="polite">起始位姿</span></div>
+      <div class="preview">
+        <div class="dial">
+          <canvas width="400" height="400" id="preview" aria-label="目标位置与朝向"></canvas>
+          <svg id="axes" viewBox="0 0 64 64" aria-hidden="true"></svg>
+        </div>
+        <div class="edit">
+          <div class="modes" role="group" aria-label="调整方式">
+            <button id="rotate" aria-pressed="true">旋转</button><button id="move" aria-pressed="false">平移</button>
+          </div>
+          <div id="steps"></div>
+        </div>
+        <div class="delta"><span id="originLabel">相对起始</span><b id="translation">0.0 mm</b><i></i><b id="rotation">0°</b>
+          <button id="homeGoal" title="仅将目标设为起始位姿">回起始</button>
+        </div>
+      </div>
+      <button class="primary" id="next"><svg><use href="#swap"/></svg><span id="nextLabel">切换至目标 A</span></button>
+    </section>
+    <section class="perturb">
+      <div class="row">
+        <h2>扰动恢复</h2>
+        <button id="pin" title="将当前物体位姿设为恢复目标"><svg><use href="#pinIcon"/></svg>锁定当前</button>
+        <button id="pulse"><svg><use href="#bolt"/></svg>轻推一次</button>
+      </div>
+      <p id="help">按住彩色物体拖动，松手后策略会尝试回到目标。大幅拖出手掌导致掉落时，系统会自动重置抓握。</p>
+    </section>
+  </aside>
+</main>
+<footer><span>ISAAC LAB &nbsp; / &nbsp; PHYSX</span><span>O30 · P0 · 14999 &nbsp;&nbsp; 策略 20 Hz &nbsp; 物理 120 Hz</span></footer>
+</body>
+</html>
