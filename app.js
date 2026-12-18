@@ -530,8 +530,7 @@ function update(s) {
 // GitHub Pages serves all visual assets. Only policy commands and live poses cross
 // the secure socket. Direct local and temporary-tunnel visits use their own host.
 async function endpoint() {
-  const host=location.hostname
-  if (host==='127.0.0.1'||host==='localhost'||host.endsWith('.app.lhr.life')) {
+  if(!location.hostname.endsWith('.github.io')) {
     return (location.protocol==='https:'?'wss://':'ws://')+location.host+'/live'
   }
   const response=await fetch('endpoint.json',{cache:'no-store'})
@@ -584,13 +583,28 @@ async function replay(reason){
     console.warn(err)
   }
 }
+// The first 24 poses are float32 values matching the physics buffers.
+const frameDecoder=new TextDecoder()
+function readFrame(data) {
+  if(typeof data==='string')return JSON.parse(data)
+  const pose=i=>Array.from(new Float32Array(data,28*i,7))
+  const meta=JSON.parse(frameDecoder.decode(new Uint8Array(data,24*28)))
+  meta.links=Array.from({length:21},(_,i)=>pose(i))
+  meta.home=pose(21)
+  meta.pose=pose(22)
+  meta.goal=pose(23)
+  return meta
+}
 async function connect() {
   $('retry').hidden=true
   $('connection').textContent='正在连接'
   panel.inert=true
   let ws
   try{
-    ws=new WebSocket(await endpoint())
+    const url=new URL(await endpoint())
+    url.searchParams.set('frames','f32')
+    ws=new WebSocket(url)
+    ws.binaryType='arraybuffer'
   }catch{
     return replay('实时服务暂未接入')
   }
@@ -598,7 +612,8 @@ async function connect() {
   const deadline=setTimeout(()=>{if(!live)ws.close()},25000)
   ws.onmessage=e=>{
     if(ws!==socket)return
-    const frame=JSON.parse(e.data)
+    const frame=readFrame(e.data)
+    if(typeof e.data!=='string' && ws.readyState===WebSocket.OPEN)ws.send('ack')
     if(!live){
       clearTimeout(deadline)
       resetDisplay()
