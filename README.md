@@ -11,8 +11,10 @@ O30 右手掌内重定向交互演示。选择形状和尺寸，切换目标，�
 
 ## 托管
 
-可由 GitHub Pages 从分支根目录发布。页面从相对路径加载资源，使用 endpoint.json 中的 WSS 地址连接推理后端。该文件仅填写公开地址。未配置时，Pages 站点只加载回放。临时联调域名不写入仓库。直接访问本机或同源临时站点时，浏览器连接该站点的 /live 接口。更新地址时同步调整后端允许的来源。后端完成策略推理和物理仿真，仓库不包含权重、训练缓存和服务凭据。
+网页文件集中在 [website/](website/) 目录。发布时将该目录的内容同步到 `gh-pages` 分支根目录，GitHub Pages 从该分支的 `/ (root)` 提供页面。
+
+页面使用 [website/endpoint.json](website/endpoint.json) 中的公开 WSS 地址连接推理后端。未配置时，Pages 站点只加载回放。临时联调域名不写入仓库。直接访问本机或同源临时站点时，浏览器连接该站点的 `/live` 接口。更新地址时同步调整后端允许的来源。后端完成策略推理和物理仿真，仓库不包含权重、训练缓存和服务凭据。
 
 页面展示的成功率来自离线评测，仅对应标明的尺寸和测试条件。演示使用筛选后的初始抓握，手动设置的目标可能超出可达范围。
 
-Three.js 的许可见 [three.LICENSE](three.LICENSE)，Noto Sans SC 字体子集的许可见 [OFL.txt](OFL.txt)。
+Three.js 的许可见 [three.LICENSE](website/three.LICENSE)，Noto Sans SC 字体子集的许可见 [OFL.txt](website/OFL.txt)。
