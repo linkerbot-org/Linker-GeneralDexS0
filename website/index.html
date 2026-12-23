@@ -25,13 +25,13 @@
     <h1>Linker-GeneralDexS0</h1><span class="sub">O30 <i>/</i> GEOMETRY 34</span>
   </div>
   <div class="row network">
-    <span id="connection" role="status">正在连接</span>
-    <button id="retry" hidden>连接</button>
+    <span id="connection" role="status">加载中</span>
+    <button id="retry" hidden>开始交互</button>
   </div>
 </header>
 <main>
   <section class="visual">
-    <div id="stage" aria-label="在物体上拖动施加外力，拖动空白处旋转视角，滚轮缩放">
+    <div id="stage" aria-label="在掌中物品上拖动施加外力，拖动空白处旋转视角，滚轮缩放">
       <div class="toolbar">
         <div class="legend"><span>当前物体</span><span>目标位姿</span></div>
         <div class="tools">
@@ -52,27 +52,37 @@
   </section>
   <aside>
     <section class="choose">
-      <div class="pickers">
-        <label>选择形状
-          <span class="field"><select id="shape" aria-label="选择形状"></select><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
-        </label>
-        <label>选择尺寸 <small>mm</small>
-          <span class="field"><select id="object" aria-label="选择训练尺寸"></select><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
-        </label>
+      <div class="modes kinds" role="group" aria-label="物品类型">
+        <button data-kind="primitive" aria-pressed="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/></svg>基元物品
+        </button>
+        <button data-kind="real" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M4 6.8a6 6 0 0 1 0 10.4M20 6.8a6 6 0 0 0 0 10.4"/></svg>真实物品
+        </button>
       </div>
-      <div class="row resizeLabel">
-        <span id="sizeKind">训练尺寸</span>
-        <output id="dimensions" for="size">54 mm</output>
-        <button id="original" title="恢复训练尺寸" aria-label="恢复训练尺寸"><svg><use href="#resetIcon"/></svg><span id="percent">100%</span></button>
+      <div data-live inert>
+        <div class="pickers">
+          <label><span id="shapeLabel">选择形状</span> <small id="shapeName" hidden></small>
+            <span class="field"><select id="shape" aria-labelledby="shapeLabel"></select><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+          </label>
+          <label>选择尺寸 <small>mm</small>
+            <span class="field"><select id="object" aria-label="选择训练尺寸"></select><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+          </label>
+        </div>
+        <div class="row resizeLabel">
+          <span id="sizeKind">训练尺寸</span>
+          <output id="dimensions" for="size">54 mm</output>
+          <button id="original" title="恢复训练尺寸" aria-label="恢复训练尺寸"><svg><use href="#resetIcon"/></svg><span id="percent">100%</span></button>
+        </div>
+        <div class="resize">
+          <span>90%</span><input type="range" min="90" max="110" value="100" step="1" id="size" aria-label="等比调整物体尺寸">
+          <span id="maxSize">110%</span>
+        </div>
+        <div class="rates" id="rates" title="成功率来自对应几何体的仿真评测"><span>混合目标 <b id="mixed">—</b></span><span>满幅目标 <b id="full">—</b></span></div>
+        <div class="rates" id="unmeasured" hidden><span>此尺寸未单独评测</span><span id="mass"></span></div>
       </div>
-      <div class="resize">
-        <span>90%</span><input type="range" min="90" max="110" value="100" step="1" id="size" aria-label="等比调整物体尺寸">
-        <span id="maxSize">110%</span>
-      </div>
-      <div class="rates" id="rates"><span>混合目标 <b id="mixed">—</b></span><span>满幅目标 <b id="full">—</b></span></div>
-      <div class="rates" id="unmeasured" hidden><span>此尺寸未单独评测</span><span id="mass"></span></div>
     </section>
-    <section class="target">
+    <section class="target" data-live inert>
       <div class="row"><h2>目标位姿</h2><span id="goalName" aria-live="polite">起始位姿</span></div>
       <div class="preview">
         <div class="dial">
@@ -91,16 +101,16 @@
       </div>
       <button class="primary" id="next"><svg><use href="#swap"/></svg><span id="nextLabel">切换至目标 A</span></button>
     </section>
-    <section class="perturb">
+    <section class="perturb" data-live inert>
       <div class="row">
         <h2>扰动恢复</h2>
         <button id="pin" title="将当前物体位姿设为恢复目标"><svg><use href="#pinIcon"/></svg>锁定当前</button>
         <button id="pulse"><svg><use href="#bolt"/></svg>轻推一次</button>
       </div>
-      <p id="help">按住彩色物体拖动，松手后策略会尝试回到目标。大幅拖出手掌导致掉落时，系统会自动重置抓握。</p>
+      <p id="help">按住掌中物品拖动，松手后策略会尝试回到目标。大幅拖出手掌导致掉落时，系统会自动重置抓握。</p>
     </section>
   </aside>
 </main>
-<footer><span>ISAAC LAB &nbsp; / &nbsp; PHYSX</span><span>O30 · P0 · 14999 &nbsp;&nbsp; 策略 20 Hz &nbsp; 物理 120 Hz</span></footer>
+<footer><span>ISAAC LAB &nbsp; / &nbsp; PHYSX &nbsp; · &nbsp; 几何体仿真</span><span>O30 · P0 · 14999 &nbsp;&nbsp; 策略 20 Hz &nbsp; 物理 120 Hz</span></footer>
 </body>
 </html>
