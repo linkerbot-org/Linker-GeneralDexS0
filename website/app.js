@@ -1036,11 +1036,18 @@ function update(s) {
 }
 // GitHub Pages serves all visual assets. Only policy commands and live poses cross
 // the secure socket. Direct local and temporary-tunnel visits use their own host.
-async function endpoint() {
-  if(!location.hostname.endsWith('.github.io')) {
+const onPages=location.hostname==='linkerbot-org.github.io'
+async function endpoint(latest=false) {
+  if(!onPages) {
     return (location.protocol==='https:'?'wss://':'ws://')+location.host+'/live'
   }
-  const response=await fetch('endpoint.json?v='+Math.floor(Date.now()/60000),{cache:'no-store',signal:AbortSignal.timeout(12000)})
+  // A rotating relay can change while Pages is still building. Only consult
+  // the published branch directly if the first connection could not start.
+  const path=latest?'https://api.github.com/repos/linkerbot-org/Linker-GeneralDexS0/contents/endpoint.json?ref=gh-pages':
+    'endpoint.json?v='+Math.floor(Date.now()/60000)
+  const response=await fetch(path,{cache:'no-store',signal:AbortSignal.timeout(12000),
+    headers:latest?{Accept:'application/vnd.github.raw+json'}:{}})
+  if(!response.ok)throw Error('Route unavailable')
   const config=await response.json()
   if(config.expires && Date.now()>config.expires)throw Error('Expired endpoint')
   const url=new URL(config.socket)
@@ -1107,7 +1114,7 @@ function readFrame(data) {
   meta.goal=pose(23)
   return meta
 }
-async function connect() {
+async function connect(previousURL=null) {
   $('retry').hidden=true
   $('connection').textContent='正在连接'
   replayNotice='正在连接实时仿真…'
@@ -1115,11 +1122,13 @@ async function connect() {
   liveControls.forEach(el=>el.inert=true)
   let ws
   try{
-    const url=new URL(await endpoint())
+    const url=new URL(await endpoint(previousURL!==null))
     url.searchParams.set('frames','f32')
+    if(url.href===previousURL)return replay('实时服务暂时离线')
     ws=new WebSocket(url)
     ws.binaryType='arraybuffer'
   }catch{
+    if(onPages&&previousURL===null)return connect('')
     return replay('实时服务暂未接入')
   }
   socket=ws
@@ -1145,6 +1154,7 @@ async function connect() {
     clearTimeout(deadline)
     if(ws!==socket)return
     socket=null
+    if(onPages&&!live&&previousURL===null&&e.code===1006)return connect(ws.url)
     const reason=e.code===4001?'实时仿真已满，请稍后重试':
       e.code===4003?'仿真正在启动，请稍后重试':
       e.code===4002?'长时间未操作，已释放控制权':'实时服务暂时离线'
@@ -1190,7 +1200,7 @@ async function boot() {
     }
   })
   // Viewing the project page never reserves an Isaac Sim worker.
-  if(location.hostname.endsWith('.github.io'))replay()
+  if(onPages)replay()
   else connect()
 }
 boot().catch(err=>{
