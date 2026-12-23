@@ -1076,7 +1076,13 @@ function playFrame(){
     playFrame()
   },f.waiting?850:50)
 }
-let replayHelp='', replayNotice=''
+let replayHelp='', replayNotice='', previewRequest
+function loadRecording(){
+  return previewRequest??=fetch('preview.json').then(r=>{
+    if(!r.ok)throw Error('Preview unavailable')
+    return r.json()
+  }).catch(err=>{previewRequest=null;throw err})
+}
 async function replay(reason=''){
   live=false
   liveControls.forEach(el=>el.inert=true)
@@ -1091,7 +1097,7 @@ async function replay(reason=''){
   $('help').textContent=replayHelp
   $('message').textContent='正在加载回放'
   try{
-    recording??=await (await fetch('preview.json')).json()
+    recording??=await loadRecording()
     if(live||socket)return
     resetDisplay()
     frameNumber=0
@@ -1187,7 +1193,7 @@ async function boot() {
   }
   $('pin').onclick=()=>send('pin')
   $('pulse').onclick=()=>send('pulse')
-  $('camera').onclick=viewHome
+  $('camera').onclick=()=>{if(state)viewHome()}
   $('next').onclick=()=>send('next')
   document.addEventListener('keydown',e=>{
     if(!live||e.ctrlKey||e.metaKey||e.altKey||e.repeat||['SELECT','INPUT'].includes(e.target.tagName))return
@@ -1199,9 +1205,27 @@ async function boot() {
       send(op)
     }
   })
-  // Viewing the project page never reserves an Isaac Sim worker.
-  if(onPages)replay()
-  else connect()
+  // View-only gestures count as activity without modifying the simulation.
+  let lastGesture=-Infinity
+  function gesture(e){
+    if(!live||!e.isTrusted||document.hidden)return
+    if(e.type==='pointermove'&&!e.buttons)return
+    const now=performance.now()
+    if(now-lastGesture<1000)return
+    lastGesture=now
+    send('activity')
+  }
+  for(const type of ['pointerdown','pointermove','wheel','keydown','input']){
+    document.addEventListener(type,gesture,{capture:true,passive:true})
+  }
+  connect()
+  // A static initial pose keeps the hand visible during a slow WSS handshake.
+  if(onPages)loadRecording().then(frames=>{
+    if(live||state||!$('retry').hidden)return
+    update(frames[0])
+    $('message').textContent=replayNotice
+    $('help').textContent='正在连接实时仿真，连接后即可拖动物体。'
+  }).catch(()=>{})
 }
 boot().catch(err=>{
   $('message').className='bad'
