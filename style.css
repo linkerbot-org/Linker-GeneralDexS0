@@ -94,6 +94,12 @@ select:hover{border-color:#82a69f}
 .modes{background:#e2ebe9;border-radius:8px;display:flex;padding:3px;gap:2px;margin-bottom:10px}
 .modes button{height:30px;flex:1;font-size:13px;color:#536c6e;border-radius:6px}
 .modes button[aria-pressed=true]{background:#fff;color:var(--teal);box-shadow:0 1px 4px #112e2a1f;font-weight:660}
+.kinds{padding:4px;border-radius:11px;background:#eaf0ee;margin-bottom:13px}
+.kinds button{height:35px;font-size:14px;gap:8px;border-radius:8px}
+.kinds button:hover{color:var(--teal);background:#ffffff80}
+.kinds button[aria-pressed=true]{color:white;background:var(--teal)}
+.kinds svg{width:18px;height:18px}
+@media(max-height:850px) and (min-width:901px){.kinds{margin-bottom:9px}.kinds button{height:32px}}
 #steps{display:grid;grid-template-columns:16px repeat(2,1fr);align-items:center;text-align:center;gap:7px 5px}
 #steps b{font:700 13px Arial}
 #steps button{height:33px;font:600 13px Arial,Demo,sans-serif;background:#fff;color:#233c40;border:1px solid #d7e3df;border-radius:7px;white-space:nowrap;box-shadow:0 1px 2px #29484107}
@@ -129,5 +135,15 @@ footer{font:12px/1.6 var(--mono),Demo,sans-serif;letter-spacing:.3px;color:#7081
 
 .network{gap:14px;white-space:nowrap}
 #retry{font-size:13px;border:1px solid #b6cfc9;color:var(--teal);background:#fff;padding:5px 12px}
-aside[inert] :is(button,.field,.resize){opacity:.62}
+aside [inert] :is(button,.field,.resize){opacity:.62}
 @media(max-width:660px){.network{gap:8px}#retry{padding:3px 6px;font-size:11px}}
+
+.pickers{grid-template-columns:minmax(0,1fr) minmax(0,1.13fr)}
+#shapeName{font:500 12px Demo,sans-serif;color:var(--muted);margin-left:4px}
+@media(max-width:370px){select{padding-left:7px;font-size:13px} #shapeName{font-size:11px}}
+
+#connection:not(.on)+#retry{background:var(--teal);color:#fff;border-color:var(--teal);padding:8px 14px}
+#connection:not(.on)+#retry:hover{background:#006154}
+@media(max-width:480px){.network{gap:6px}#retry,#connection:not(.on)+#retry{font-size:12px;padding:7px 8px}h1{font-size:clamp(14px,4.3vw,19px)}}
+@media(max-width:403px){#connection{font-size:0;gap:0;margin-right:4px}}
+@media(max-width:344px){.brand .mark{width:20px;margin-right:4px}}
